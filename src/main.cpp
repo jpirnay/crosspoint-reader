@@ -51,6 +51,7 @@
 #include "OpdsTokenStore.h"
 #include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
+#include "SerialTestApi.h"
 #include "WifiCredentialStore.h"
 #include "activities/Activity.h"
 #include "activities/ActivityManager.h"
@@ -1070,6 +1071,10 @@ void loop() {
     lastMemPrint = millis();
   }
 
+#if ENABLE_SERIAL_CONTROL
+  // The serial test API (docs/contributing/serial-test-api.md). A command counts as user activity.
+  const bool serialActed = SerialTestApi::poll(renderer);
+#else
   // Handle incoming serial commands,
   // nb: we use logSerial from logging to avoid deprecation warnings
   if (logSerial.available() > 0) {
@@ -1164,6 +1169,8 @@ void loop() {
       }
     }
   }
+  constexpr bool serialActed = false;
+#endif
 
   // Debug hook: poll WiFi connection state and start the web server once
   // joined, then pump handleClient() every loop tick.
@@ -1201,7 +1208,7 @@ void loop() {
   // Check for any user activity (button press or release) or active background work
   static unsigned long lastActivityTime = millis();
   const bool userInput = gpio.wasAnyPressed() || gpio.wasAnyReleased() || gpio.wasTouchActivity() ||
-                         halTiltSensor.hadActivity() || remoteActed;
+                         halTiltSensor.hadActivity() || remoteActed || serialActed;
   if (userInput) lastInputTime = millis();
   idleDisplayWhileAwake();
   if (userInput || activityManager.preventAutoSleep() || debugWifiConnecting ||
@@ -1328,6 +1335,9 @@ void loop() {
   // Time blocked in the activity (e.g. a synchronous download) is not idle
   // time, so it is not counted toward auto-sleep.
   lastActivityTime += activityDuration;
+#if ENABLE_SERIAL_CONTROL
+  if (SerialTestApi::service()) lastActivityTime = millis();
+#endif
 
   const unsigned long loopDuration = millis() - loopStartTime;
   if (loopDuration > maxLoopDuration) {
