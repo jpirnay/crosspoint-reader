@@ -1071,7 +1071,7 @@ void loop() {
     lastMemPrint = millis();
   }
 
-#if ENABLE_SERIAL_CONTROL
+#ifdef CROSSPOINT_SERIAL_TEST_HOOKS
   // The serial test API (docs/contributing/serial-test-api.md). A command counts as user activity.
   const bool serialActed = SerialTestApi::poll(renderer);
 #else
@@ -1335,7 +1335,7 @@ void loop() {
   // Time blocked in the activity (e.g. a synchronous download) is not idle
   // time, so it is not counted toward auto-sleep.
   lastActivityTime += activityDuration;
-#if ENABLE_SERIAL_CONTROL
+#ifdef CROSSPOINT_SERIAL_TEST_HOOKS
   if (SerialTestApi::service()) lastActivityTime = millis();
 #endif
 
