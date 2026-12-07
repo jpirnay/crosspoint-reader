@@ -243,9 +243,28 @@ goes to the log (`[SER] KEY refused: unknown key ...`).
 
 `KEY` and `TAP` count for `IDLE` as a `BTN` press does.
 
+### Finding the screen in a camera: `PATTERN`
+
+```text
+CMD:PATTERN:BLANK|MARKS|OFF
+PATTERN_OK:<width>:<height>:<size>:<x>,<y>;<x>,<y>;<x>,<y>;<x>,<y>;<x>,<y>
+```
+
+For a camera bench to find where the screen lies in its picture and which way it is turned.
+`BLANK` draws a white screen, `MARKS` a white screen with five black squares, both with a full
+refresh over whatever was shown. The squares sit in the corners of the viewable area, the last one
+beside the top left, so a picture of them tells the screen's top left from its other corners even
+when the reader is turned or mirrored in it; the difference of a `BLANK` and a `MARKS` picture
+holds the squares alone. Both answer with the screen's size as it is shown, the squares' size and
+their top left corners: top left, top right, bottom right, bottom left, then the one beside the top
+left. Those are the coordinates `TAP` takes as fractions.
+
+The pattern stays until the screen next draws. `OFF` has it draw itself again (`PATTERN_OK`).
+`PATTERN_ERROR:framebuffer lent` while a chapter build has borrowed the frame buffer.
+
 ### `HELP`
 
-`HELP: BTN ACT STATE IDLE KEY TAP LIGHT SCREENSHOT HELP`: the commands this build has.
+`HELP: BTN ACT STATE IDLE KEY TAP LIGHT SCREENSHOT PATTERN HELP`: the commands this build has.
 
 ## Driving it from a script: `scripts/devctl.py`
 

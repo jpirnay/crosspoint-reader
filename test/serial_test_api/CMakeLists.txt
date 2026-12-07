@@ -3,6 +3,7 @@ add_executable(SerialTestApiTest
   IdleGateTest.cpp
   ButtonPressQueueTest.cpp
   LineFramingTest.cpp
+  CalibrationPatternTest.cpp
   ${REPO_ROOT}/src/util/SerialCommandGrammar.cpp
 )
 

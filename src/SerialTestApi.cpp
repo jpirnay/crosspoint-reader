@@ -21,6 +21,7 @@
 #include "activities/ActivityManager.h"
 #include "activities/RenderLock.h"
 #include "util/ButtonPressQueue.h"
+#include "util/CalibrationPattern.h"
 #include "util/IdleGate.h"
 #include "util/LineFraming.h"
 #include "util/ScreenshotInfo.h"
@@ -287,6 +288,64 @@ void cmdScreenshot(std::string_view /*arg*/) {
   }
 }
 
+// ---- PATTERN --------------------------------------------------------------------------------
+
+// CMD:PATTERN:BLANK|MARKS|OFF, for a camera to find the screen in its picture: a white screen, or
+// one with CalibrationPattern's squares, drawn over whatever is shown with a full refresh. The
+// difference of the two pictures holds the squares alone. Both answer
+// PATTERN_OK:<width>:<height>:<size>:<x>,<y>;... with the screen as it is shown and the squares'
+// top left corners in CalibrationPattern's order. The pattern stays until the screen next draws;
+// OFF has it draw itself again.
+void cmdPattern(const std::string_view arg) {
+  if (arg == "OFF") {
+    activityManager.requestUpdate();
+    reply("PATTERN_OK");
+    return;
+  }
+  const bool marks = arg == "MARKS";
+  if (!marks && arg != "BLANK") {
+    reply("PATTERN_ERROR:BLANK, MARKS or OFF");
+    return;
+  }
+  CalibrationPattern pattern;
+  int width = 0;
+  int height = 0;
+  {
+    RenderLock lock;  // the frame buffer is the render task's
+    if (!screen->hasFrameBuffer()) {
+      reply("PATTERN_ERROR:framebuffer lent");
+      return;
+    }
+    int top = 0;
+    int right = 0;
+    int bottom = 0;
+    int left = 0;
+    screen->getOrientedViewableTRBL(&top, &right, &bottom, &left);
+    width = screen->getScreenWidth();
+    height = screen->getScreenHeight();
+    if (!pattern.layOut(width, height, top, right, bottom, left)) {
+      reply("PATTERN_ERROR:screen too small");
+      return;
+    }
+    screen->clearScreen();
+    if (marks) {
+      for (int i = 0; i < CalibrationPattern::COUNT; ++i) {
+        screen->fillRect(pattern.x[i], pattern.y[i], pattern.size, pattern.size, true);
+      }
+    }
+    screen->displayBuffer(HalDisplay::FULL_REFRESH);
+  }
+  char text[24];
+  ReplyLine line = startReply("PATTERN_OK");
+  snprintf(text, sizeof(text), ":%d:%d:%d:", width, height, pattern.size);
+  line.append(text);
+  for (int i = 0; i < CalibrationPattern::COUNT; ++i) {
+    snprintf(text, sizeof(text), "%s%d,%d", i ? ";" : "", pattern.x[i], pattern.y[i]);
+    line.append(text);
+  }
+  send(line);
+}
+
 // ---- KEY / TAP / LIGHT ----------------------------------------------------------------------
 
 // CMD:KEY, CMD:TAP and CMD:LIGHT, with the arguments and the bare <NAME>_OK / <NAME>_ERR replies of
@@ -399,8 +458,9 @@ struct Command {
   Handler run;
 };
 constexpr Command COMMANDS[] = {
-    {"BTN", &cmdButton}, {"ACT", &cmdActivity}, {"STATE", &cmdState},           {"IDLE", &cmdIdle}, {"KEY", &cmdKey},
-    {"TAP", &cmdTap},    {"LIGHT", &cmdLight},  {"SCREENSHOT", &cmdScreenshot}, {"HELP", &cmdHelp},
+    {"BTN", &cmdButton},      {"ACT", &cmdActivity}, {"STATE", &cmdState}, {"IDLE", &cmdIdle},
+    {"KEY", &cmdKey},         {"TAP", &cmdTap},      {"LIGHT", &cmdLight}, {"SCREENSHOT", &cmdScreenshot},
+    {"PATTERN", &cmdPattern}, {"HELP", &cmdHelp},
 };
 
 void cmdHelp(std::string_view /*arg*/) {
