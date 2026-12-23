@@ -93,6 +93,16 @@ static unsigned long debugWifiStartedAt = 0;
 // hook gives up so the device can return to its normal sleep behavior.
 static constexpr unsigned long kWifiDebugConnectTimeoutMs = 30000;
 static std::unique_ptr<CrossPointWebServer> debugWebServer;
+#ifdef CROSSPOINT_SERIAL_TEST_HOOKS
+void startDebugWifi(const char* ssid, const char* password) {
+  LOG_INF("DEBUGHOOK", "Connecting to WiFi SSID '%s'", ssid);
+  powerManager.setPowerSaving(false);  // avoid WiFi init during clock-scaled low-power mode
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, password);
+  debugWifiConnecting = true;
+  debugWifiStartedAt = millis();
+}
+#endif
 
 // Fonts
 EpdFont notosans14RegularFont(&notosans_14_regular);

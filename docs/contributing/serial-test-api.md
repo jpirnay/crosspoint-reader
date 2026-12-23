@@ -243,9 +243,21 @@ goes to the log (`[SER] KEY refused: unknown key ...`).
 
 `KEY` and `TAP` count for `IDLE` as a `BTN` press does.
 
+### Web server without buttons: `WIFI`
+
+```text
+CMD:WIFI:<ssid>:<password>
+```
+
+Joins the network and starts the web server, with no screen to go through, for tests of the server.
+`WIFI_OK` means the join has started, not that it worked: the log (`DEBUGHOOK`) gives the address, or
+says after 30 s that the join timed out. The device stays awake while it joins and serves. The SSID
+ends at the first `:`; without one the reply is `WIFI_ERROR:expected <ssid>:<password>`. The password
+crosses the wire, and `devctl.py --log` writes it to the log file, in plain text.
+
 ### `HELP`
 
-`HELP: BTN ACT STATE IDLE KEY TAP LIGHT SCREENSHOT HELP`: the commands this build has.
+`HELP: BTN ACT STATE IDLE KEY TAP LIGHT WIFI SCREENSHOT HELP`: the commands this build has.
 
 ## Driving it from a script: `scripts/devctl.py`
 

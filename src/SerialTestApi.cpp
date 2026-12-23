@@ -26,7 +26,8 @@
 #include "util/ScreenshotInfo.h"
 #include "util/SerialCommandGrammar.h"
 
-extern MappedInputManager mappedInputManager;  // main.cpp: CMD:KEY clicks through it
+extern MappedInputManager mappedInputManager;                 // main.cpp: CMD:KEY clicks through it
+void startDebugWifi(const char* ssid, const char* password);  // main.cpp: CMD:WIFI joins through it
 
 namespace SerialTestApi {
 
@@ -389,6 +390,21 @@ void cmdLight(const std::string_view arg) {
   replyBench("LIGHT");
 }
 
+// Jesse Vincent's CMD:WIFI (#2832), moved here from main.cpp's serial handler.
+// WIFI:<ssid>:<password>: joins the network and starts the web server, from the main loop.
+// The SSID ends at the first ':'. A refusal does not echo the argument: it may hold the password.
+void cmdWifi(const std::string_view arg) {
+  const size_t colon = arg.find(':');
+  if (colon == std::string_view::npos || colon == 0) {
+    reply("WIFI_ERROR:expected <ssid>:<password>");
+    return;
+  }
+  const std::string ssid(arg.substr(0, colon));
+  const std::string password(arg.substr(colon + 1));
+  startDebugWifi(ssid.c_str(), password.c_str());
+  reply("WIFI_OK");
+}
+
 // ---- Dispatch -------------------------------------------------------------------------------
 
 void cmdHelp(std::string_view arg);
@@ -399,8 +415,10 @@ struct Command {
   Handler run;
 };
 constexpr Command COMMANDS[] = {
-    {"BTN", &cmdButton}, {"ACT", &cmdActivity}, {"STATE", &cmdState},           {"IDLE", &cmdIdle}, {"KEY", &cmdKey},
-    {"TAP", &cmdTap},    {"LIGHT", &cmdLight},  {"SCREENSHOT", &cmdScreenshot}, {"HELP", &cmdHelp},
+    {"BTN", &cmdButton},  {"ACT", &cmdActivity}, {"STATE", &cmdState},
+    {"IDLE", &cmdIdle},   {"KEY", &cmdKey},      {"TAP", &cmdTap},
+    {"LIGHT", &cmdLight}, {"WIFI", &cmdWifi},    {"SCREENSHOT", &cmdScreenshot},
+    {"HELP", &cmdHelp},
 };
 
 void cmdHelp(std::string_view /*arg*/) {
