@@ -21,6 +21,12 @@ constexpr Heap kLiteBookBefore{112588, 57332};
 constexpr Heap kLiteBookAfter{66288, 31732};
 constexpr Heap kPairingBefore{117360, 73716};  // Settings and the Bluetooth screen hold about 18 KB
 constexpr Heap kPairingAfter{70840, 31732};    // the beta rolled back here: "Could not start Bluetooth"
+// The readings above had a 16 KB instruction cache. These are an X4 Classic's with 32 KB (01/01/2027), the
+// lowest start of each kind.
+constexpr Heap kCache32HomeBefore{149672, 73716};
+constexpr Heap kCache32HomeAfter{103252, 63476};
+constexpr Heap kCache32BookBefore{146136, 65524};
+constexpr Heap kCache32BookAfter{99832, 57332};
 
 RadioInputs home(const Phase phase) {
   RadioInputs in{};
@@ -135,9 +141,9 @@ TEST(RadioVerdictS3Test, TheStackIsKeptOrRolledBackOnTheLargestBlockAfterIt) {
   EXPECT_EQ(radioVerdict(in, kS3Profile), Why::Ok) << "31,732 left is plenty for the S3 reader";
 }
 
-// The four situations measured on 13/10/2026 against the final numbers, and the pairing screen's
-// start too: Idle/BeforeStart/JustStarted verdicts, nothing rolled back.
-TEST(RadioVerdictS3Test, TheFourMeasuredSituationsAndThePairingScreenAllPass) {
+// The situations measured on 13/10/2026 against the final numbers, the pairing screen's start, and the
+// starts with a 32 KB instruction cache: BeforeStart/JustStarted verdicts, nothing rolled back.
+TEST(RadioVerdictS3Test, TheMeasuredSituationsAllPass) {
   struct Row {
     const char* name;
     Where where;
@@ -148,6 +154,8 @@ TEST(RadioVerdictS3Test, TheFourMeasuredSituationsAndThePairingScreenAllPass) {
       {"Home, lite", Where::Home, kLiteHomeBefore, kLiteHomeAfter},
       {"in the book, lite", Where::Reader, kLiteBookBefore, kLiteBookAfter},
       {"pairing screen", Where::PairingScreen, kPairingBefore, kPairingAfter},
+      {"Home, 32 KB cache", Where::Home, kCache32HomeBefore, kCache32HomeAfter},
+      {"in the book, 32 KB cache", Where::Reader, kCache32BookBefore, kCache32BookAfter},
   };
   for (const Row& row : rows) {
     RadioInputs in{};

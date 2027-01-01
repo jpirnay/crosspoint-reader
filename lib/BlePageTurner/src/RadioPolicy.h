@@ -31,6 +31,8 @@ inline constexpr uint32_t kIdleOffMs = 30u * 1000u;
 // in the same small heap). S3 with NimBLE's host in PSRAM (FREEINK_BLE_STACK_IN_PSRAM, set by
 // scripts/s3_nimble_psram.h): the unit measured on 13/10/2026 went from free 124,752 / largest 81,908 at
 // Home to 78,244 / 36,852, so the stack took 46,508 B of internal RAM and 45,056 B of the largest block.
+// Those readings had the S3's 16 KB instruction cache. At 32 KB (CROSSPOINT_S3_ICACHE_32KB) free and largest
+// start 16,384 B lower. An X4 Classic on 01/01/2027: Home 154,240 / 98,292, once 73,716 largest.
 struct Profile {
   size_t stackBytes;
   size_t startFreeBytes;    // stackBytes plus the reader's room
