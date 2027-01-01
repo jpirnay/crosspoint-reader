@@ -64,7 +64,7 @@ TEST_F(HomeStartTest, NeedsTheRemoteOnAndChosen) {
 }
 
 TEST_F(HomeStartTest, ARefusalAtHomeNeverAsksForARestartIntoTheBook) {
-  host().heap = {124752, 60000};
+  host().heap = {108368, 65524};  // neither the largest block nor the 42,844 B beside it can hold the stack
   for (uint32_t visit = 1; visit <= 6; ++visit) pass(home(visit));
   EXPECT_EQ(radio().beginCalls, 0u) << "the stack is never brought up for a heap Home cannot spare";
   EXPECT_FALSE(radio().running);

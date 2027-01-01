@@ -25,6 +25,8 @@ constexpr Heap kPairingAfter{70840, 31732};    // the beta rolled back here: "Co
 // lowest start of each kind.
 constexpr Heap kCache32HomeBefore{149672, 73716};
 constexpr Heap kCache32HomeAfter{103252, 63476};
+constexpr Heap kCache32SplitHomeBefore{149980, 59380};  // Home after a scan: a heap in pieces
+constexpr Heap kCache32SplitHomeAfter{103708, 59380};
 constexpr Heap kCache32BookBefore{146136, 65524};
 constexpr Heap kCache32BookAfter{99832, 57332};
 
@@ -94,7 +96,7 @@ TEST(RadioVerdictS3Test, HomeMayAskOnlyOnS3WithABondOnAShownPage) {
 TEST(RadioVerdictS3Test, StartingAtHomeNeedsTheBlockTheReaderWillStillWant) {
   EXPECT_EQ(radioVerdict(home(Phase::BeforeStart), kS3Profile), Why::Ok);
   RadioInputs in = home(Phase::BeforeStart);
-  in.heap.largestBlock = kS3Profile.homeStartLargest - 1;
+  in.heap = {kS3Profile.homeStartLargest - 1 + kS3StackBytes - 1, kS3Profile.homeStartLargest - 1};
   // Not HeapInPieces: that verdict counts toward a restart into the book, which makes no sense at Home.
   EXPECT_EQ(radioVerdict(in, kS3Profile), Why::HeapLow);
   in = home(Phase::BeforeStart);
@@ -105,6 +107,20 @@ TEST(RadioVerdictS3Test, StartingAtHomeNeedsTheBlockTheReaderWillStillWant) {
   EXPECT_EQ(radioVerdict(in, kS3Profile), Why::Ok);
   in.heap = kLiteHomeBefore;
   EXPECT_EQ(radioVerdict(in, kS3Profile), Why::Ok);
+}
+
+// A heap a scan left in pieces: the stack goes into the blocks beside the largest one.
+TEST(RadioVerdictS3Test, HomeAlsoStartsWhenTheStackFitsBesideTheLargestBlock) {
+  RadioInputs in = home(Phase::BeforeStart);
+  in.heap = kCache32SplitHomeBefore;
+  EXPECT_LT(in.heap.largestBlock, kS3Profile.homeStartLargest);
+  EXPECT_EQ(radioVerdict(in, kS3Profile), Why::Ok);
+  in.heap.freeBytes = in.heap.largestBlock + kS3StackBytes;
+  EXPECT_EQ(radioVerdict(in, kS3Profile), Why::Ok);
+  --in.heap.freeBytes;
+  EXPECT_EQ(radioVerdict(in, kS3Profile), Why::HeapLow);
+  in.heap = {kCache32SplitHomeBefore.freeBytes, kS3Profile.minimumLargest - 1};
+  EXPECT_EQ(radioVerdict(in, kS3Profile), Why::HeapLow) << "the reader's own block is still needed";
 }
 
 TEST(RadioVerdictS3Test, InTheBookTheSamePieceRulesApplyWithTheS3Numbers) {
@@ -155,6 +171,7 @@ TEST(RadioVerdictS3Test, TheMeasuredSituationsAllPass) {
       {"in the book, lite", Where::Reader, kLiteBookBefore, kLiteBookAfter},
       {"pairing screen", Where::PairingScreen, kPairingBefore, kPairingAfter},
       {"Home, 32 KB cache", Where::Home, kCache32HomeBefore, kCache32HomeAfter},
+      {"Home after a scan, 32 KB cache", Where::Home, kCache32SplitHomeBefore, kCache32SplitHomeAfter},
       {"in the book, 32 KB cache", Where::Reader, kCache32BookBefore, kCache32BookAfter},
   };
   for (const Row& row : rows) {

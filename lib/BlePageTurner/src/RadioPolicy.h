@@ -149,9 +149,13 @@ constexpr Why radioVerdict(const RadioInputs& in, const Profile& profile = activ
     case Phase::BeforeStart: {
       if (in.storageBusy) return Why::StorageBusy;
       // A start at Home needs the block the reader will want after the stack; a refusal there is HeapLow, which
-      // never asks for a restart into the book (there is none to restart into).
+      // never asks for a restart into the book (there is none to restart into). homeStartLargest counts the stack
+      // as cut from that block. If the rest of the heap can hold the stack, the block stays whole and stackFits is
+      // enough: an X4 Classic after a scan, 01/01/2027, 149,980 / 59,380 before, 103,708 / 59,380 after.
       if (in.where == Where::Home) {
-        return stackFits && in.heap.largestBlock >= profile.homeStartLargest ? Why::Ok : Why::HeapLow;
+        const bool stackFitsBeside = in.heap.freeBytes - in.heap.largestBlock >= profile.stackBytes;
+        return stackFits && (in.heap.largestBlock >= profile.homeStartLargest || stackFitsBeside) ? Why::Ok
+                                                                                                  : Why::HeapLow;
       }
       if (stackFits) return Why::Ok;
       // Enough bytes in total, but no block the stack can take, or too few to leave the reader's
